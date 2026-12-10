@@ -28,21 +28,23 @@
 
 ## 5. Actual Prompt Used
 
-> **Verification Note:** The exact prompt or comment typed into GitHub Copilot is not saved inside the `Task 3` folder. Replace the placeholder below with the exact prompt you used before submitting so that your submission contains only verified details.
+From the captured GitHub Copilot Chat screenshot (`screenshots/copilot-student-marks-calculator.jpg`), the visible prompt entered in the **Copilot · Python student marks calculator** panel begins with:
 
 ```text
-[Pending Student Entry: Paste the exact GitHub Copilot prompt or inline comment you used to generate/assist with student_marks.py]
+Create a beginner-friendly Python Student Marks Calculator....
 ```
+
+*(Note: The Copilot Chat UI collapses long prompts with `....` after the first two lines, so only the visible opening text above is quoted verbatim. If you want the full multi-line prompt text recorded, paste the complete prompt from your Copilot Chat history here.)*
 
 ---
 
 ## 6. AI-Generated Code Suggestions Accepted & Explanations
 
-> **Integrity Note:** Because Copilot suggestion acceptance logs are not stored in the workspace files, no unverified claim is made here about which specific lines came from Copilot vs. manual typing. Below is every actual code section in `Task 3 └── student_marks.py` with a plain-English explanation; mark each section as accepted from Copilot or manually written once verified.
+As shown in `screenshots/copilot-student-marks-calculator.jpg`, GitHub Copilot Chat responded with **`1 file changed +42 -0`** and summarized the five sections created in `Task 3 └── student_marks.py` (matching all 42 lines of the file). Each accepted section is explained below:
 
 ### Section A: Reusable Input Validation Function (`lines 5–16`)
 
-*Status: `[Verify: Accepted from GitHub Copilot / Edited manually]`*
+*Status: Accepted from GitHub Copilot Chat (`1 file changed +42 -0`, summarized as step 1: `get_mark()`)*
 
 ```python
 def get_mark(subject_name):
@@ -66,7 +68,7 @@ Defines a helper function named `get_mark` that takes a subject label (`subject_
 
 ### Section B: Collecting Student Name and Subject Marks (`lines 20–25`)
 
-*Status: `[Verify: Accepted from GitHub Copilot / Edited manually]`*
+*Status: Accepted from GitHub Copilot Chat (`+42 -0`, summarized as step 2)*
 
 ```python
 student_name = input("Enter the student's name: ")
@@ -83,7 +85,7 @@ Reads the student's name from the keyboard using `input()` and calls `get_mark()
 
 ### Section C: Total and Average Calculation (`lines 28–29`)
 
-*Status: `[Verify: Accepted from GitHub Copilot / Edited manually]`*
+*Status: Accepted from GitHub Copilot Chat (`+42 -0`, summarized as step 3)*
 
 ```python
 total_marks = subject_1 + subject_2 + subject_3
@@ -97,7 +99,7 @@ Adds all three subject marks together into `total_marks` and divides `total_mark
 
 ### Section D: Pass / Fail Evaluation (`lines 32–35`)
 
-*Status: `[Verify: Accepted from GitHub Copilot / Edited manually]`*
+*Status: Accepted from GitHub Copilot Chat (`+42 -0`, summarized as step 4)*
 
 ```python
 if subject_1 >= 35 and subject_2 >= 35 and subject_3 >= 35:
@@ -113,7 +115,7 @@ Checks whether all three subject scores are at least `35`. Only when every subje
 
 ### Section E: Formatted Result Display (`lines 38–42`)
 
-*Status: `[Verify: Accepted from GitHub Copilot / Edited manually]`*
+*Status: Accepted from GitHub Copilot Chat (`+42 -0`, summarized as step 5)*
 
 ```python
 print("\n--- Student Marks ---")
@@ -242,6 +244,17 @@ Three test cases were executed against `Task 3 └── student_marks.py` to ve
 - No bugs were found in `Task 3 └── student_marks.py` across the executed test cases.
 - Because `get_mark()` uses `int(...)`, decimal marks (such as `75.5`) are treated as non-whole numbers and prompt `"Please enter a whole number."`.
 - `student_name` uses `input()` directly without an empty-string check, so pressing `Enter` without typing a name is accepted as an empty name.
+
+---
+
+## Screenshot Evidence
+
+![VS Code showing Task 3 student_marks.py, GitHub Copilot Chat generation, and terminal output](screenshots/copilot-student-marks-calculator.jpg)
+
+**What this screenshot demonstrates:**
+- **Copilot Chat (Right panel):** Shows the prompt *"Create a beginner-friendly Python Student Marks Calculator...."* along with Copilot's 5-step summary and `1 file changed +42 -0` creation of `student_marks.py`.
+- **Editor & Explorer (Left & Center panels):** Shows `Task 3` in the `ai` workspace with `Task 3 └── student_marks.py` open (lines 27–42 visible).
+- **Terminal Execution (Bottom panel):** Shows the program executed with Python 3.13 (`python.exe 'e:\ai\Task 3\Task 3 └── student_marks.py'`) for student `gow`, producing `Total marks: 140`, `Average marks: 46.67`, and `Result: FAIL`.
 
 ---
 
