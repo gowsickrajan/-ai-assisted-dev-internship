@@ -1,17 +1,42 @@
-"""Monolithic student term performance and scholarship calculator (messy baseline)."""
+"""Refactored student term performance and scholarship calculator."""
+
+
+def get_non_empty_text(prompt: str, error_message: str = "Name cannot be empty.") -> str:
+    """Prompt until a non-empty trimmed string is entered."""
+    while True:
+        value = input(prompt).strip()
+        if value:
+            return value
+        print(error_message)
+
+
+def get_valid_int(
+    prompt: str,
+    min_value: int,
+    max_value: int,
+    range_error: str,
+) -> int:
+    """Prompt until a whole number within [min_value, max_value] is entered."""
+    while True:
+        try:
+            value = int(input(prompt))
+        except ValueError:
+            print("Invalid input. Enter a whole number.")
+            continue
+
+        if min_value <= value <= max_value:
+            return value
+        print(range_error)
 
 
 def main():
     print("=== Student Term Report System ===")
-    while True:
-        try:
-            n = int(input("Enter number of students (1-10): "))
-            if n >= 1 and n <= 10:
-                break
-            else:
-                print("Please enter a number between 1 and 10.")
-        except ValueError:
-            print("Invalid input. Enter a whole number.")
+    student_count = get_valid_int(
+        "Enter number of students (1-10): ",
+        1,
+        10,
+        "Please enter a number between 1 and 10.",
+    )
 
     recs = []
     p_cnt = 0
@@ -21,54 +46,18 @@ def main():
     best_nm = ""
     best_av = -1.0
 
-    idx = 1
-    while idx <= n:
+    for idx in range(1, student_count + 1):
         print(f"\n--- Student {idx} ---")
-        while True:
-            nm = input("Enter student name: ").strip()
-            if nm != "":
-                break
-            print("Name cannot be empty.")
-
-        while True:
-            try:
-                m1 = int(input("Enter Math marks (0-100): "))
-                if m1 >= 0 and m1 <= 100:
-                    break
-                else:
-                    print("Marks must be between 0 and 100.")
-            except ValueError:
-                print("Invalid input. Enter a whole number.")
-
-        while True:
-            try:
-                m2 = int(input("Enter Science marks (0-100): "))
-                if m2 >= 0 and m2 <= 100:
-                    break
-                else:
-                    print("Marks must be between 0 and 100.")
-            except ValueError:
-                print("Invalid input. Enter a whole number.")
-
-        while True:
-            try:
-                m3 = int(input("Enter English marks (0-100): "))
-                if m3 >= 0 and m3 <= 100:
-                    break
-                else:
-                    print("Marks must be between 0 and 100.")
-            except ValueError:
-                print("Invalid input. Enter a whole number.")
-
-        while True:
-            try:
-                att = int(input("Enter attendance percentage (0-100): "))
-                if att >= 0 and att <= 100:
-                    break
-                else:
-                    print("Attendance must be between 0 and 100.")
-            except ValueError:
-                print("Invalid input. Enter a whole number.")
+        nm = get_non_empty_text("Enter student name: ", "Name cannot be empty.")
+        m1 = get_valid_int("Enter Math marks (0-100): ", 0, 100, "Marks must be between 0 and 100.")
+        m2 = get_valid_int("Enter Science marks (0-100): ", 0, 100, "Marks must be between 0 and 100.")
+        m3 = get_valid_int("Enter English marks (0-100): ", 0, 100, "Marks must be between 0 and 100.")
+        att = get_valid_int(
+            "Enter attendance percentage (0-100): ",
+            0,
+            100,
+            "Attendance must be between 0 and 100.",
+        )
 
         tot = m1 + m2 + m3
         av = tot / 3
@@ -122,8 +111,6 @@ def main():
         print(f"  Attendance: {att}%")
         print(f"  Status: {st}")
         print(f"  Scholarship: {sch}")
-
-        idx = idx + 1
 
     cls_av = all_avg / len(recs)
     print("\n=== Class Summary ===")
