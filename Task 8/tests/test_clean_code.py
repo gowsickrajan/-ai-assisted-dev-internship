@@ -140,3 +140,57 @@ def test_clean_code_matches_messy_code_output_exactly(monkeypatch, capsys):
     clean_out = run_program(clean, monkeypatch, capsys, sample_inputs)
 
     assert clean_out == messy_out
+
+
+# ---------------------------------------------------------------------------
+# Unit tests for extracted clean helper functions
+# ---------------------------------------------------------------------------
+
+
+def test_calculate_total_and_average():
+    clean = load_module(CLEAN_PATH, "clean_code")
+    total, average = clean.calculate_total_and_average([90, 80, 70])
+    assert total == 240
+    assert average == 80.0
+
+
+def test_determine_grade_boundaries():
+    clean = load_module(CLEAN_PATH, "clean_code")
+    assert clean.determine_grade(90.0) == "A"
+    assert clean.determine_grade(75.0) == "B"
+    assert clean.determine_grade(60.0) == "C"
+    assert clean.determine_grade(35.0) == "D"
+    assert clean.determine_grade(34.9) == "F"
+
+
+def test_determine_status_rules():
+    clean = load_module(CLEAN_PATH, "clean_code")
+    assert clean.determine_status([35, 35, 35], 75) == "PASS"
+    assert clean.determine_status([34, 90, 90], 95) == "FAIL"
+    assert clean.determine_status([90, 90, 90], 74) == "FAIL"
+
+
+def test_determine_scholarship_rules():
+    clean = load_module(CLEAN_PATH, "clean_code")
+    assert clean.determine_scholarship("PASS", 85.0, 90) == "ELIGIBLE"
+    assert clean.determine_scholarship("FAIL", 95.0, 95) == "NOT ELIGIBLE"
+    assert clean.determine_scholarship("PASS", 84.9, 95) == "NOT ELIGIBLE"
+    assert clean.determine_scholarship("PASS", 90.0, 89) == "NOT ELIGIBLE"
+
+
+def test_summarize_class():
+    clean = load_module(CLEAN_PATH, "clean_code")
+    records = [
+        {"name": "Ananya", "average": 90.0, "status": "PASS", "scholarship": "ELIGIBLE"},
+        {"name": "Ravi", "average": 60.0, "status": "FAIL", "scholarship": "NOT ELIGIBLE"},
+    ]
+    summary = clean.summarize_class(records)
+    assert summary == {
+        "total_students": 2,
+        "passed": 1,
+        "failed": 1,
+        "scholarship_eligible": 1,
+        "class_average": 75.0,
+        "top_name": "Ananya",
+        "top_average": 90.0,
+    }
