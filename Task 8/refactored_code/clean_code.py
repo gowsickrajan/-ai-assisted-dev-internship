@@ -1,5 +1,16 @@
 """Refactored student term performance and scholarship calculator."""
 
+MIN_PASS_MARK = 35
+MIN_PASS_ATTENDANCE = 75
+SCHOLARSHIP_MIN_AVERAGE = 85
+SCHOLARSHIP_MIN_ATTENDANCE = 90
+GRADE_THRESHOLDS = (
+    (90, "A"),
+    (75, "B"),
+    (60, "C"),
+    (35, "D"),
+)
+
 
 def get_non_empty_text(prompt: str, error_message: str = "Name cannot be empty.") -> str:
     """Prompt until a non-empty trimmed string is entered."""
@@ -27,6 +38,38 @@ def get_valid_int(
         if min_value <= value <= max_value:
             return value
         print(range_error)
+
+
+def calculate_total_and_average(marks: list[int]) -> tuple[int, float]:
+    """Return the sum and arithmetic mean of subject marks."""
+    total = sum(marks)
+    return total, total / len(marks)
+
+
+def determine_grade(average: float) -> str:
+    """Map an average score to its letter grade."""
+    for minimum, grade in GRADE_THRESHOLDS:
+        if average >= minimum:
+            return grade
+    return "F"
+
+
+def determine_status(marks: list[int], attendance: int) -> str:
+    """Return PASS only when every subject >= 35 and attendance >= 75%."""
+    if all(mark >= MIN_PASS_MARK for mark in marks) and attendance >= MIN_PASS_ATTENDANCE:
+        return "PASS"
+    return "FAIL"
+
+
+def determine_scholarship(status: str, average: float, attendance: int) -> str:
+    """Return ELIGIBLE when passing with >= 85 average and >= 90% attendance."""
+    if (
+        status == "PASS"
+        and average >= SCHOLARSHIP_MIN_AVERAGE
+        and attendance >= SCHOLARSHIP_MIN_ATTENDANCE
+    ):
+        return "ELIGIBLE"
+    return "NOT ELIGIBLE"
 
 
 def main():
@@ -59,34 +102,21 @@ def main():
             "Attendance must be between 0 and 100.",
         )
 
-        tot = m1 + m2 + m3
-        av = tot / 3
+        marks = [m1, m2, m3]
+        tot, av = calculate_total_and_average(marks)
+        gr = determine_grade(av)
+        st = determine_status(marks, att)
+        sch = determine_scholarship(st, av, att)
 
-        if av >= 90:
-            gr = "A"
-        elif av >= 75:
-            gr = "B"
-        elif av >= 60:
-            gr = "C"
-        elif av >= 35:
-            gr = "D"
+        if st == "PASS":
+            p_cnt += 1
         else:
-            gr = "F"
+            f_cnt += 1
 
-        if m1 >= 35 and m2 >= 35 and m3 >= 35 and att >= 75:
-            st = "PASS"
-            p_cnt = p_cnt + 1
-        else:
-            st = "FAIL"
-            f_cnt = f_cnt + 1
+        if sch == "ELIGIBLE":
+            s_cnt += 1
 
-        if st == "PASS" and av >= 85 and att >= 90:
-            sch = "ELIGIBLE"
-            s_cnt = s_cnt + 1
-        else:
-            sch = "NOT ELIGIBLE"
-
-        all_avg = all_avg + av
+        all_avg += av
         if av > best_av:
             best_av = av
             best_nm = nm
