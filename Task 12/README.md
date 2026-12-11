@@ -53,6 +53,28 @@ python -m pytest "Task 12/tests/test_grade_calculator.py" -v
 
 ---
 
+## Execution and Git Workflow Evidence
+
+### 1. Student Grade Calculator PASS Output and `pytest` Execution
+
+![Student Grade Calculator PASS output and pytest 9 passed](screenshots/pass-and-pytest-output.png)
+
+This VS Code terminal screenshot shows two verified runs inside `E:\ai\Task 12` (on the checked-out `feature/student-grade-calculator` branch shown in the bottom-left status bar):
+- **`python grade_calculator.py` (PASS run):** Entered student `gow` with marks `40`, `50`, and `60`, producing `Total: 150/300`, `Average: 50.00`, and `Result: PASS`.
+- **`python -m pytest tests/test_grade_calculator.py -v`:** Collected `9 items` and all 9 tests passed (`9 passed in 0.09s`).
+
+### 2. Student Grade Calculator FAIL Output
+
+> [!NOTE]
+> **Pending Screenshot:** Upload a terminal screenshot running `python grade_calculator.py` with at least one mark below `35` showing `Result: FAIL`, and save it inside `screenshots/` (for example, `screenshots/fail-output.png`).
+
+### 3. Git Feature Branch and Commit History
+
+> [!NOTE]
+> **Pending Screenshot:** Upload a terminal screenshot showing `git branch` and `git log -n 4 --oneline` on `feature/student-grade-calculator`, and save it inside `screenshots/` (for example, `screenshots/git-branch-history.png`).
+
+---
+
 ## 5. Git Commands to Push & Open a Pull Request (Manual Next Steps)
 
 Because pushing and merging require your explicit permission, `feature/student-grade-calculator` has **not** been pushed or merged yet. When ready:
@@ -81,7 +103,9 @@ Task 12/
 ├── COMMITS.md                       # AI vs. human-reviewed commit messages
 ├── PULL_REQUEST.md                  # AI draft vs. final human-edited PR title & description
 ├── AI_REVIEW.md                     # How AI helped and where it needed correction
-└── HUMAN_REVIEW.md                  # Why developers own every merged line
+├── HUMAN_REVIEW.md                  # Why developers own every merged line
+└── screenshots/
+    └── pass-and-pytest-output.png   # Captured PASS run and pytest (9 passed) screenshot
 ```
 
 - Commit log & rationale: [`COMMITS.md`](COMMITS.md)
