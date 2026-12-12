@@ -1,0 +1,3 @@
+# Application modules (student_manager.py and cli.py) use only the Python standard library.
+# pytest is needed only for running the automated test suite in tests/.
+pytest>=8.0

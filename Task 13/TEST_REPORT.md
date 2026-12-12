@@ -57,30 +57,44 @@ Task 13/tests/test_student_manager.py::test_combined_query_students_uses_and_log
 
 ---
 
-## 2. Live CLI Demonstration Output
+## 2. Live CLI Demonstration Output (Valid & Invalid Inputs)
 
-Executed `cli.main()` using a temporary JSON data file (removed after the demo) to verify student registration, duplicate register-number prevention, display all, search, department/status filtering, and combined `AND` filtering:
+Executed `cli.main()` using a temporary JSON data file (removed after the demo) to verify invalid-input recovery, student registration, duplicate register-number prevention, display all, search, department/status filtering, and combined `AND` filtering:
 
 ```text
+Choose an option (1-4): 9
+Invalid choice. Please enter 1, 2, 3, or 4.
+
+# Invalid empty name:
+Error: Student name must be between 2 and 60 characters.
+
+# Invalid short register number ("AB"):
+Error: Register number must be 3-20 characters using letters, numbers, underscores, or hyphens.
+
+# Invalid marks ("abc", -5, 105) then valid marks (85, 78, 92):
+Please enter a whole number.
+Marks must be between 0 and 100.
+Marks must be between 0 and 100.
 Added Ananya R (CS202601) - Total: 255, Average: 85.00, Status: PASS
 Added Ravi K (CS202602) - Total: 224, Average: 74.67, Status: FAIL
-Added Meena S (EC202601) - Total: 105, Average: 35.00, Status: PASS
+
+# Duplicate register number ("cs202601"):
 Error: Register number 'CS202601' already exists.
 
+# Display all:
 Reg No     | Name                 | Dept   | Marks         | Total | Avg    | Status
 ------------------------------------------------------------------------------------
 CS202601   | Ananya R             | CSE    | 85, 78, 92    |   255 |  85.00 | PASS
 CS202602   | Ravi K               | CSE    | 95, 34, 95    |   224 |  74.67 | FAIL
-EC202601   | Meena S              | ECE    | 35, 35, 35    |   105 |  35.00 | PASS
 
 # Search "ananya":
 CS202601   | Ananya R             | CSE    | 85, 78, 92    |   255 |  85.00 | PASS
 
-# Filter department="cse" AND status="fail":
+# Combined filter department="cse" AND status="fail":
 CS202602   | Ravi K               | CSE    | 95, 34, 95    |   224 |  74.67 | FAIL
 
-# Combined search="ec2026" AND department="ece" AND status="pass":
-EC202601   | Meena S              | ECE    | 35, 35, 35    |   105 |  35.00 | PASS
+# Invalid status filter ("MAYBE"):
+Error: Status filter must be 'PASS', 'FAIL', or 'ALL'.
 ```
 
 ---

@@ -5,13 +5,18 @@
 
 ---
 
-## 1. What I Personally Reviewed
+## 1. My Understanding & What I Personally Reviewed
 
 - Checked all implemented modules against [`SPECIFICATION.md`](SPECIFICATION.md), [`DATA_MODEL.md`](DATA_MODEL.md), and [`API_DESIGN.md`](API_DESIGN.md) to verify every planned field, constraint, and function signature matched.
-- Inspected input validation in `student_manager.py` (`validate_student_fields`), including string stripping, length checks, `REGISTER_PATTERN`, uppercase normalization, duplicate register-number checks, `bool` exclusion (`isinstance(mark, bool)`), and `0–100` integer bounds.
-- Checked `determine_status()` (`PASS` only if every mark `>= 35`), `load_students()` / `save_students()` JSON error handling, and `query_students()` `AND` filter composition.
-- Reviewed CLI error recovery (`handle_add_student`, `handle_search_and_filter`, `prompt_mark`) and fixed a minor table column alignment width (`Marks` width `12` -> `13` so `"100, 100, 100"` aligns cleanly) plus non-dict JSON list and non-string filter guards.
-- Executed all 40 `pytest` tests and a live CLI demonstration covering registration, duplicate rejection, search, and combined filters.
+- Confirmed I understand how the app separates pure data/business functions (`student_manager.py`) from terminal prompts and formatting (`cli.py`), how `register_number` uniqueness prevents duplicates case-insensitively, and how `query_students()` chains `search_students`, `filter_by_department`, and `filter_by_status` with `AND` logic.
+- Inspected input validation in `student_manager.py` (`validate_student_fields`), including string stripping, length checks, `REGISTER_PATTERN`, `bool` exclusion (`isinstance(mark, bool)`), and `0–100` integer bounds.
+- Checked `determine_status()` (`PASS` only if every mark `>= 35`) and `load_students()` / `save_students()` JSON error handling.
+- **Corrections made during review:**
+  - Updated `load_students()` to reject JSON lists containing non-dictionary entries (`ValueError`).
+  - Added `isinstance(..., str)` guards in `search_students()`, `filter_by_department()`, and `filter_by_status()` so `None` or non-string filter inputs raise `ValueError` instead of `AttributeError`.
+  - Widened the `Marks` column in `cli.py`'s `format_students_table()` (`12` -> `13`) so `"100, 100, 100"` aligns cleanly.
+  - Added `.gitignore` and `requirements.txt` so the folder is ready as a standalone `student-management-agent-feature` repository.
+- Executed all 40 `pytest` tests (`40 passed`) and a live CLI run with both valid and invalid inputs (empty name, short register number, `"abc"`, `-5`, `105`, duplicate ID, invalid status `"MAYBE"`).
 
 ---
 

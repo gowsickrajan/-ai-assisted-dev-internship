@@ -45,6 +45,16 @@
 
 ---
 
+### Stage 4 – Code Review Fixes, Additional Documentation & Final Verification
+- **Files Updated / Created:**
+  - [`student_manager.py`](student_manager.py): Updated `load_students()` (`lines 126–128`) to reject JSON lists containing non-dict items, and added `isinstance(..., str)` guards in `search_students()` (`lines 140–141`), `filter_by_department()` (`lines 155–156`), and `filter_by_status()` (`lines 169–170`) so invalid non-string inputs raise `ValueError` rather than `AttributeError`.
+  - [`cli.py`](cli.py): Widened the `Marks` column in `format_students_table()` (`lines 21–30`) from `12` to `13` characters so `"100, 100, 100"` aligns cleanly.
+  - [`tests/test_student_manager.py`](tests/test_student_manager.py): Added `test_load_non_dict_elements_raises_value_error` and `test_non_string_query_inputs_raise_value_error`.
+  - [`TEST_REPORT.md`](TEST_REPORT.md), [`HUMAN_REVIEW.md`](HUMAN_REVIEW.md), [`screenshots/CAPTURE_GUIDE.md`](screenshots/CAPTURE_GUIDE.md), [`README.md`](README.md), [`.gitignore`](.gitignore), and [`requirements.txt`](requirements.txt) (preparing `Task 13` for standalone publication as `student-management-agent-feature`).
+- **Tests Executed:** `python -m pytest -v` inside `E:\ai\Task 13` -> **`40 passed, 1 warning in 0.33s`** (`34` unit + `6` CLI tests), plus live CLI valid/invalid input run.
+
+---
+
 ## 2. What You Should Personally Inspect Before Accepting
 
 1. **Validation & Edge-Case Rules (`student_manager.py`, lines 14–53):**
@@ -52,8 +62,8 @@
    - Confirm normalizing `register_number` to uppercase (`cs202601` -> `CS202601`) is desirable for your workflow.
 2. **PASS/FAIL Threshold (`student_manager.py`, lines 9, 64–69):**
    - Confirm `PASS_MARK = 35` and that every mark must be `>= 35` (`[95, 34, 95]` -> `FAIL`).
-3. **Combined Search & Filter Behavior (`student_manager.py`, lines 163–175):**
-   - Verify `query_students()` chains `search_students` (`name` OR `register_number`), `filter_by_department`, and `filter_by_status` with `AND` logic, and that invalid status strings raise `ValueError`.
+3. **Combined Search & Filter Behavior (`student_manager.py`, lines 177–189):**
+   - Verify `query_students()` chains `search_students` (`name` OR `register_number`), `filter_by_department`, and `filter_by_status` with `AND` logic, and that invalid status or non-string filter inputs raise `ValueError`.
 4. **CLI File Persistence (`cli.py`, lines 12, 60, 88):**
    - Note that running `python cli.py` interactively creates `Task 13/students.json`. If you test manually before committing, delete any sample `students.json` (or add `students.json` to `.gitignore`) if you don't want demo data committed.
 5. **Alignment with Planning Docs:**
