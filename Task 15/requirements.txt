@@ -1,0 +1,3 @@
+# Task 15: AI for SQL uses only Python's built-in standard library modules
+# (sqlite3 and pathlib). No external pip packages are required to run
+# database.py or run_queries.py.
