@@ -1,5 +1,6 @@
 """Unit tests for Task 13 student_manager module."""
 
+import copy
 import importlib.util
 from pathlib import Path
 import pytest
@@ -175,7 +176,10 @@ def test_search_by_name_and_register_number():
     by_name = sm.search_students(records, "ananya")
     assert [r["register_number"] for r in by_name] == ["CS202601"]
 
-    by_reg = sm.search_students(records, "ec2026")
+    by_full_name = sm.search_students(records, "ANANYA R")
+    assert [r["register_number"] for r in by_full_name] == ["CS202601"]
+
+    by_reg = sm.search_students(records, "eC2026")
     assert [r["name"] for r in by_reg] == ["Meena S"]
 
     all_recs = sm.search_students(records, "   ")
@@ -188,6 +192,7 @@ def test_filter_by_department_case_insensitive():
 
     cse = sm.filter_by_department(records, "cse")
     assert [r["register_number"] for r in cse] == ["CS202601", "CS202602"]
+    assert sm.filter_by_department(records, "") == records
     assert len(sm.filter_by_department(records, "ALL")) == 4
     assert sm.filter_by_department(records, "MECH") == []
 
@@ -201,6 +206,8 @@ def test_filter_by_status_and_invalid_status():
 
     failed = sm.filter_by_status(records, "FAIL")
     assert [r["name"] for r in failed] == ["Ravi K", "Karthik M"]
+    assert sm.filter_by_status(records, "") == records
+    assert sm.filter_by_status(records, " all ") == records
 
     with pytest.raises(ValueError):
         sm.filter_by_status(records, "PENDING")
@@ -209,7 +216,7 @@ def test_filter_by_status_and_invalid_status():
 def test_combined_query_students_uses_and_logic_and_does_not_mutate():
     sm = load_manager()
     records = sample_records(sm)
-    snapshot = list(records)
+    snapshot = copy.deepcopy(records)
 
     # CSE + PASS -> Ananya R only (Ravi K is CSE but FAIL; Meena S is PASS but ECE)
     cse_pass = sm.query_students(records, department="cse", status="pass")
@@ -224,3 +231,14 @@ def test_combined_query_students_uses_and_logic_and_does_not_mutate():
     # Conflicting filters -> empty
     assert sm.query_students(records, search_term="Meena", department="CSE") == []
     assert records == snapshot
+
+
+def test_unicode_student_data_round_trips_through_json(tmp_path):
+    sm = load_manager()
+    records = []
+    sm.add_student(records, "Mēna S", "CS202612", "CSE", [80, 81, 82])
+    data_file = tmp_path / "students.json"
+
+    sm.save_students(data_file, records)
+
+    assert sm.load_students(data_file) == records

@@ -129,6 +129,26 @@ def test_cli_search_and_combined_filters(tmp_path, monkeypatch, capsys):
     assert "Error: Status filter must be 'PASS', 'FAIL', or 'ALL'." in out
 
 
+def test_cli_search_with_no_matches_shows_friendly_message(
+    tmp_path, monkeypatch, capsys
+):
+    cli = load_cli()
+    sm = load_manager()
+    data_file = tmp_path / "students.json"
+    records = []
+    sm.add_student(records, "Ananya R", "CS202601", "CSE", [85, 78, 92])
+    sm.save_students(data_file, records)
+
+    inputs = iter(["3", "unknown student", "", "", "4"])
+    monkeypatch.setattr("builtins.input", lambda _prompt="": next(inputs))
+
+    cli.main(data_file=data_file)
+    out = capsys.readouterr().out
+
+    assert "No matching student records found." in out
+    assert "Ananya R" not in out
+
+
 def test_cli_invalid_menu_choice_recovers(tmp_path, monkeypatch, capsys):
     cli = load_cli()
     data_file = tmp_path / "students.json"

@@ -1,74 +1,85 @@
-# Implementation Plan (`IMPLEMENTATION_PLAN.md`)
+# Implementation Plan: Student Search and Filters
 
-**Task:** Lesson 13 – Build a Full Feature with an Agent  
-**Target Directory:** `E:\ai\Task 13`
+**Project:** `E:\ai\Task 13`  
+**Application:** Python 3 Student Management CLI  
+**Status:** Phases 1–4 are complete; human review remains pending. The search/filter feature already existed, so application functionality was not changed.
 
----
+## 1. Existing project inspected
 
-## 1. Design Selection & Rationale
+The following requested files exist and were reviewed:
 
-- **Modular Separation (`student_manager.py` + `cli.py`):**  
-  Separating pure business logic and JSON persistence (`student_manager.py`) from terminal I/O (`cli.py`) keeps every validation, calculation, search, and filter function easy to unit-test directly without mocking `input()` on every test, while still supporting end-to-end CLI tests.
-- **Python Standard Library Only for Application Code:**  
-  Using `json`, `pathlib`, `re`, and `typing` avoids unnecessary third-party runtime dependencies, matches the internship repository's standard-library pattern, and runs anywhere with Python 3.10+. `pytest` is the only test dependency.
-- **Composable Search & Filter Pipeline (`AND` Composition):**  
-  Individual functions (`search_students`, `filter_by_department`, `filter_by_status`) handle single criteria cleanly, and `query_students` chains active filters sequentially so search + department + status work identically whether used alone or combined.
+- `student_manager.py` — student validation, record creation, persistence, search, filters, and combined query logic.
+- `cli.py` — interactive menu, add/display flows, and search/filter prompts.
+- `SPECIFICATION.md` — requirements FR-1 through FR-9, including substring search, department and PASS/FAIL filters, combined AND behavior, and tests.
+- `DATA_MODEL.md` — record fields: `name`, `register_number`, `department`, `marks`, `total`, `average`, and `status`, plus validation rules.
+- `API_DESIGN.md` — public function contracts, including `search_students`, `filter_by_department`, `filter_by_status`, and `query_students`.
+- `README.md` — setup, usage, feature claims, test counts, AI workflow notes, and repository link.
 
----
+The project also already contains `tests/test_student_manager.py`, `tests/test_cli.py`, `DIFF_REVIEW.md`, `HUMAN_REVIEW.md`, `TEST_REPORT.md`, and `requirements.txt`. Prior completion claims were treated as unverified and compared with the actual source, test files, and observed command output. The remaining pytest completion limitation is recorded in `TEST_REPORT.md`.
 
-## 2. How Search and Filters Work Together
+## 2. Requirements mapped to the existing design
 
-`query_students(records, search_term="", department="", status="")` filters in three sequential stages:
+1. Search by partial name or register number using case-insensitive substring matching.
+2. Filter by department using a case-insensitive exact match; blank or `ALL` means no department restriction.
+3. Filter by `PASS` or `FAIL` using case-insensitive input; invalid nonblank values raise `ValueError`.
+4. Allow search, department, and status criteria to be combined with logical AND.
+5. Return an empty list for valid queries with no matches and show a friendly empty-results message in the CLI.
+6. Preserve the existing add, display, validation, and JSON persistence behavior.
 
-1. **Search stage:** If `search_term.strip()` is non-empty, keep records where the lowercase query appears in `record["name"].lower()` **or** `record["register_number"].lower()`.
-2. **Department filter stage:** If `department.strip()` is non-empty (and not `"ALL"`), keep records where `record["department"].lower() == department.strip().lower()`.
-3. **Status filter stage:** If `status.strip()` is non-empty (and not `"ALL"`), validate it is `"PASS"` or `"FAIL"` (case-insensitive) and keep matching records.
+## 3. Current implementation observed
 
-Blank/omitted arguments act as no-ops, returning all remaining matches without altering the original `records` list.
+`student_manager.py` already defines the API described in `API_DESIGN.md`. `search_students()` trims and lowercases the query and checks `name` and `register_number`; blank search returns a shallow copy. Department filtering trims and compares case-insensitively, with blank/`ALL` treated as inactive. Status filtering normalizes case, accepts only `PASS`, `FAIL`, blank, or `ALL`, and raises `ValueError` otherwise. `query_students()` composes these filters sequentially. `cli.py` prompts for all three criteria and formats empty results as `No matching student records found.`
 
----
+Phase 2 inspection and verification confirmed that the described search/filter behavior was already implemented. No functional bug was found, and no application source was changed. Focused tests were added for uncovered cases. The 42-test run printed `PASSED` for every test but did not return a final summary or exit code; a mixed-case register-search test correction made during Phase 3 has not yet been rerun.
 
-## 3. Planned Files to Create (Upon Approval)
+## 4. Files considered during planning
 
-| File Path | Purpose |
+| File | Intended handling |
 |---|---|
-| `Task 13/student_manager.py` | Validation, student creation, PASS/FAIL logic, JSON load/save, search, and filter functions |
-| `Task 13/cli.py` | Interactive console menu (Add, View All, Search/Filter, Exit) and formatted table/card display |
-| `Task 13/tests/test_student_manager.py` | Automated `pytest` suite covering all features, edge cases, and CLI workflows |
-| `Task 13/README.md` | Usage, design summary, and verified test output documentation |
+| `student_manager.py` | Verify actual search/filter behavior; modify only to correct a demonstrated requirement or robustness defect. |
+| `cli.py` | Verify prompts, invalid-status handling, and no-results output; modify only for a demonstrated CLI gap. |
+| `tests/test_student_manager.py` | Inspect existing coverage; add focused cases only where a requirement or edge case is uncovered. |
+| `tests/test_cli.py` | Inspect integration coverage; add cases only where CLI behavior is uncovered. |
+| `README.md` | Check instructions and claims against verified project files/results; update only inaccurate or missing assignment requirements. |
+| `DIFF_REVIEW.md` | Review every changed file and record reasoning, risks, and any corrections. |
+| `HUMAN_REVIEW.md` | Retain the human's own review as their work; do not fabricate approval or personal reflection. |
+| `TEST_REPORT.md` | Record only test commands actually run and observed output. |
 
-*(Tasks 1–12 and other repository folders will not be modified.)*
+`SPECIFICATION.md`, `DATA_MODEL.md`, and `API_DESIGN.md` are the source documents for expected behavior and should remain unchanged unless an actual inconsistency is identified and explained.
 
----
+## 5. Work completed and verification record
 
-## 4. Step-by-Step Implementation Plan
+1. Inspected the existing unit and CLI test files before editing.
+2. Ran the original 40-test suite. Each test displayed `PASSED`, but pytest did not return a final summary or exit code.
+3. Compared implementation and tests with the specification. The requested feature already existed, so no application code changes were needed.
+4. Added search/filter and CLI empty-results test coverage. The suite then displayed 42 individual `PASSED` results, again without a final summary or exit code.
+5. Completed the approved Diff Review. It corrected the register-search query to mixed case and strengthened the non-mutation snapshot with `deepcopy`. The mixed-case query correction occurred after the 42 test reports and remains unrerun.
+6. Phase 4 documentation records the feature's prior existence, the test-only changes, the available test evidence, and the outstanding verification. `HUMAN_REVIEW.md` remains a template for the student's own review.
 
-1. **Step 1 – Implement Data Validation & Core Model (`student_manager.py`):**
-   - Implement `validate_student_input()`, `calculate_total_and_average()`, `determine_status()`, `create_student_record()`, and `add_student()`.
-2. **Step 2 – Implement JSON Storage (`student_manager.py`):**
-   - Implement `load_students(filepath)` (handling missing file -> `[]` and malformed JSON cleanly) and `save_students(filepath, records)`.
-3. **Step 3 – Implement Search & Filters (`student_manager.py`):**
-   - Implement `search_students()`, `filter_by_department()`, `filter_by_status()`, and combined `query_students()`.
-4. **Step 4 – Build CLI Interface (`cli.py`):**
-   - Implement input prompts (`get_non_empty_text`, `get_valid_mark`), formatted display helpers (`format_students`), and menu loop (`main()`).
-5. **Step 5 – Write & Run Automated Tests (`tests/test_student_manager.py`):**
-   - Test every unit function, edge case, exception, JSON round-trip, and CLI menu flow using `tmp_path` and `monkeypatch`/`capsys`.
-6. **Step 6 – Document & Verify (`README.md`):**
-   - Run full `pytest -v` and live CLI smoke checks, then document usage and verified results in `Task 13/README.md`.
+## 6. Coverage added and remaining verification
 
----
+- Partial and full name matches; register-number substring matches.
+- Case-insensitive search for both name and register number.
+- Blank/whitespace query behavior and no-match results.
+- Case-insensitive exact department match, mismatch, and blank/`ALL` behavior.
+- `PASS` and `FAIL` filters with lower/mixed-case inputs; invalid status raises `ValueError`.
+- Combined name/ID search, department, and status criteria use AND semantics.
+- Input records are not mutated by query operations.
+- CLI displays the friendly no-results message and handles invalid status without terminating unexpectedly.
+- Existing add, display, and persistence flows continue to work.
 
-## 5. Testing Strategy & Edge Cases
+The additions are in `tests/test_student_manager.py` and `tests/test_cli.py`. The current evidence and limitation are documented in `TEST_REPORT.md`. A complete pytest summary and exit code after the mixed-case query correction are still outstanding.
 
-### How Each Feature Will Be Tested
-- **Add & Validation:** Test valid student creation, duplicate register number (case-insensitive, e.g., `"reg101"` vs. `"REG101"`), empty/whitespace strings, non-integer/boolean marks (`True`, `85.5`, `"abc"`), negative marks (`-1`), and marks `> 100` (`101`).
-- **PASS/FAIL & Calculations:** Test boundary `[35, 35, 35]` -> `PASS`, single low mark `[95, 34, 95]` -> `FAIL`, `[0, 0, 0]` -> `FAIL`, and `[100, 100, 100]` -> `PASS`.
-- **Search & Filters:** Test partial name match, register number match, case-insensitivity, no-match empty list `[]`, department mismatch, invalid status filter raising `ValueError`, and combined `search + department + status`.
-- **Storage & CLI:** Test loading from a non-existent JSON file (`[]`), saving and reloading records via `tmp_path`, empty list formatting, and end-to-end CLI menu choices.
+## 7. Risks and edge cases
 
-### Edge Cases Considered
-- Whitespace-only strings (`"   "`) rejected for `name`, `register_number`, and `department`.
-- Python `bool` is a subclass of `int` (`isinstance(True, int)` is `True`), so validation explicitly rejects `bool` marks (`isinstance(mark, bool)`).
-- Duplicate register numbers detected case-insensitively (`"cs101"` == `"CS101"`).
-- Search/filter queries with leading/trailing spaces trimmed cleanly; empty dataset returns `[]` rather than crashing.
-- Filtering never mutates the caller's original list or stored records.
+- The repository already contains an implementation and documentation claiming completion. Treat those claims as unverified until tests are run.
+- Student records are dictionaries. Search/filter helpers assume required keys and string values exist; malformed records could raise `KeyError` or attribute errors. Decide whether such inputs are in scope based on the data-loading contract and tests before changing behavior.
+- Blank search intentionally means “no search restriction”; this should be preserved because the CLI explicitly prompts `Enter for all`.
+- Department matching is exact after trimming and case folding, while name/ID search is substring matching. Tests and docs should preserve this distinction.
+- A valid filter that matches nothing must remain distinct from an invalid filter value.
+- The README uses the configured Git remote as its repository URL. Test documentation distinguishes individual pass reports from a completed pytest run.
+- Avoid broad refactors or unrelated validation/persistence changes while completing this feature task.
+
+## Current status
+
+The project source remains at `E:\ai\Task 13`; no new application was created. Phases 1–4 are complete. Application functionality remains unchanged; final test completion is not claimed because pytest has not returned its summary or exit code and the last test correction has not been rerun. Human review is pending in `HUMAN_REVIEW.md`.
