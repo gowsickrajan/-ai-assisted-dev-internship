@@ -1,134 +1,172 @@
-# Task 11 – Security Review of AI Code
+# Task 11 – Security Review of AI Code (Secure FastAPI Login Backend)
 
-**Internship:** Training Trains – AI-Assisted Development Internship  
-**Task:** Task 11 – Security Review of AI Code  
-**Technologies:** Python 3, Flask, SQLite, Werkzeug, pytest
-
-> **Educational Example Only — Not Production-Ready:**  
-> This project is a local learning exercise demonstrating common security flaws in unreviewed AI-generated code and how to fix them. It is **not** a complete production authentication system (for example, it does not implement HTTPS/TLS, rate limiting, CSRF protection, session cookies, or account lockout). Never deploy `vulnerable_app/app.py`, and do not use real accounts, passwords, or personal data.
+A beginner-friendly, security-reviewed Python **FastAPI** authentication backend demonstrating how to identify, fix, and test common vulnerabilities in AI-generated code (**SQL injection**, **plain-text password storage**, **missing input validation**, **hardcoded secrets**, and **missing rate limiting**).
 
 ---
 
-## 1. Task Objective
+## Project Description
 
-1. Inspect an intentionally vulnerable Flask + SQLite login backend (`vulnerable_app/app.py`) containing SQL injection, plain-text password storage, and missing server-side validation.
-2. Document the security issues, code evidence, and risks in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
-3. Build a corrected backend (`secure_app/app.py`) using SQLite parameterized queries, Werkzeug password hashing, server-side input validation, safe error messages, and environment-based configuration, explained in [`FIXES_EXPLAINED.md`](FIXES_EXPLAINED.md).
-4. Write and run automated `pytest` tests (`tests/test_app.py`) verifying both secure behavior and that the vulnerable version demonstrates the flaws.
+In **Internship Task 11 – Security Review of AI Code**, we first examine an intentionally insecure AI-generated login prototype ([`vulnerable_login.py`](./vulnerable_login.py)) and then build a cleanly structured, secured FastAPI backend ([`app.py`](./app.py)) with parameterized SQLite queries, `bcrypt` password hashing, strict input validation, signed JWT tokens, sliding-window login rate limiting, and 12 automated `pytest` security tests.
+
+Full vulnerability explanations and before-and-after code comparisons are in [`SECURITY_REVIEW.md`](./SECURITY_REVIEW.md).
 
 ---
 
-## 2. Project Structure
+## Features
+
+- **User Registration (`POST /register`):** Validates username, email, and password strength; prevents duplicate accounts (`409 Conflict`); hashes passwords using `bcrypt` (12 salt rounds).
+- **Secure Login (`POST /login`):** Protects against SQL injection with parameterized SQLite queries (`?`), verifies `bcrypt` hashes, enforces sliding-window rate limiting (`429 Too Many Requests`), and issues signed `HS256` JWT tokens.
+- **Protected Session Endpoint (`GET /me`):** Requires a valid `Authorization: Bearer <token>` header and returns only public user fields (never password hashes).
+- **Safe Error Handling:** Returns generic `"Invalid username or password."` errors and masks internal database exceptions.
+- **Educational Vulnerable Draft (`vulnerable_login.py`):** Preserved for side-by-side security demonstration and automated SQLi proof-of-exploit testing.
+
+---
+
+## Technologies Used
+
+- **Python 3.14** (compatible with Python 3.10+)
+- **FastAPI & Uvicorn** (REST API & ASGI server)
+- **Pydantic** (request schema validation)
+- **SQLite (`sqlite3`)** (parameterized relational storage)
+- **bcrypt** (salted password hashing)
+- **PyJWT** (signed JWT access tokens)
+- **python-dotenv** (`.env` configuration loading)
+- **pytest & httpx** (automated security testing via FastAPI `TestClient`)
+
+---
+
+## Project Folder Structure
 
 ```text
-Task 11/
-├── README.md                  # Task overview, setup, and usage guide (this file)
-├── SECURITY_REVIEW.md         # Detailed findings, code evidence, and risk analysis
-├── FIXES_EXPLAINED.md         # Before-and-after code fixes and security rationale
-├── requirements.txt           # Flask, Werkzeug, and pytest dependencies
-├── vulnerable_app/
-│   └── app.py                 # INTENTIONALLY VULNERABLE example (DO NOT DEPLOY)
-├── secure_app/
-│   └── app.py                 # Corrected educational Flask + SQLite backend
-├── tests/
-│   └── test_app.py            # Automated pytest security and functional tests
-└── screenshots/
-    └── task11_test_output.png # VS Code terminal proof of pytest execution
+Task11-Security-Review-of-AI-Code/
+├── .env.example             # Safe environment variable template (no real secrets)
+├── .gitignore               # Excludes .venv, __pycache__, .env, and *.db files
+├── README.md                # Project documentation and setup guide
+├── SECURITY_REVIEW.md       # Detailed vulnerability audit and before/after fixes
+├── requirements.txt         # Python dependencies
+├── vulnerable_login.py      # Initial insecure AI-generated draft (reference only)
+├── config.py                # Environment-driven configuration loader
+├── database.py              # Parameterized SQLite repository
+├── validators.py            # Username, email, and password validation rules
+├── security.py              # bcrypt hashing, JWT helpers, and LoginRateLimiter
+├── app.py                   # Secured FastAPI application
+└── test_security.py         # 12 automated pytest security tests
 ```
 
 ---
 
-## 3. Requirements
+## Installation Instructions
 
-- **Python 3.10+** (verified on Python `3.13.1`)
-- Dependencies in [`requirements.txt`](requirements.txt): `flask>=3.0`, `werkzeug>=3.0`, `pytest>=8.0`
-
----
-
-## 4. Installation & Virtual Environment Setup
-
-Navigate into the `Task 11` folder first:
-
-```powershell
-cd "Task 11"
+### 1. Clone the repository
+```bash
+git clone https://github.com/dharinendra2005/Task11-Security-Review-of-AI-Code.git
+cd Task11-Security-Review-of-AI-Code
 ```
 
-### Windows (PowerShell / Command Prompt)
-
+### 2. Create and activate a virtual environment
+On **Windows (PowerShell)**:
 ```powershell
 python -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
 ```
 
-### macOS / Linux
-
+On **macOS / Linux**:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
+```
+
+### 3. Install dependencies
+```bash
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 ---
 
-## 5. How to Run the Secure App
+## Environment Setup
 
-With `.venv` activated inside `Task 11`:
-
+Copy `.env.example` to `.env` locally (never commit `.env`):
 ```powershell
-python secure_app/app.py
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+```bash
+# macOS / Linux
+cp .env.example .env
+```
+Generate a strong random `AUTH_SECRET_KEY`:
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+Paste that value into `.env`. (If `AUTH_SECRET_KEY` is left unset locally, `config.py` generates an ephemeral random key per process rather than hardcoding a static secret.)
+
+---
+
+## How to Run the Application
+
+Start the FastAPI server:
+```bash
+uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-By default, the server listens locally on `http://127.0.0.1:5000` (configurable via `FLASK_HOST`, `FLASK_PORT`, and `TASK11_DB_PATH` environment variables; no secrets are hardcoded).
-
-Available endpoints:
-- `GET /` — health/status message
-- `POST /register` — JSON `{"username": "...", "password": "..."}`
-- `POST /login` — JSON `{"username": "...", "password": "..."}`
-
-*(Do **not** deploy `vulnerable_app/app.py` or expose either educational demo to the public internet.)*
+Interactive API docs will be available at `http://127.0.0.1:8000/docs`.
 
 ---
 
-## 6. How to Run Tests
+## How to Run Security Tests
 
-With `.venv` activated inside `Task 11`:
+Run the full `pytest` suite inside your activated virtual environment:
+```bash
+pytest -v test_security.py
+```
 
-```powershell
-python -m pytest -v
+**Observed Output:**
+```text
+12 passed, 1 warning in 9.28s
 ```
 
 ---
 
-## Test Execution Output
+## Example API Usage
 
-![Task 11 Test Output](screenshots/task11_test_output.png)
+### 1. Register a User (`POST /register`)
+```bash
+curl -X POST http://127.0.0.1:8000/register \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"asha_dev\",\"email\":\"asha@example.com\",\"password\":\"StrongPass!123\"}"
+```
 
-This screenshot provides visual evidence of the Task 11 test execution inside the activated virtual environment (`E:\ai\Task 11\.venv`). Running `python -m pytest -v` collected 13 tests from `tests/test_app.py`, and all 13 passed (`13 passed in 2.06s`) with zero errors or failures.
+### 2. Log In (`POST /login`)
+```bash
+curl -X POST http://127.0.0.1:8000/login \
+  -H "Content-Type: application/json" \
+  -d "{\"username\":\"asha_dev\",\"password\":\"StrongPass!123\"}"
+```
 
----
-
-## 7. Security Features Implemented in `secure_app/app.py`
-
-- **Parameterized SQLite Queries (`?`):** Prevents SQL injection on both `/register` and `/login` so payloads like `' OR '1'='1' --` are treated strictly as literal data.
-- **Salted Password Hashing (`werkzeug.security`):** Stores one-way hashes via `generate_password_hash()` in `password_hash` and verifies logins with `check_password_hash()`; plain-text passwords are never saved.
-- **Server-Side Input Validation:** Checks types, required non-empty fields, username format (`^[A-Za-z0-9_.-]{3,30}$` on registration), and password length (`8–128` characters on registration; bounded lengths on login).
-- **Safe Error Handling & Environment Config:** Returns generic `"Invalid username or password."` (`401`) without leaking whether a username exists, hides raw SQLite errors (`500`), and reads optional config from environment variables without hardcoded secrets.
-
----
-
-## 8. What I Learned
-
-- **AI-generated starter code often skips security:** Working demo code can hide severe vulnerabilities like SQL injection (`f"SELECT ... '{username}'"`) and plain-text password storage.
-- **Parameterized queries stop SQL injection at the root:** Separating SQL structure from bound data prevents attacker input from altering query logic.
-- **Passwords must always be salted and hashed:** `generate_password_hash` and `check_password_hash` protect stored credentials even if a database file is read.
-- **Validation must happen on the server + tests prove behavior:** Automated `pytest` tests for empty inputs, short/oversized inputs, SQL injection payloads, and raw database inspection give concrete evidence instead of assumptions.
+### 3. Fetch Current User (`GET /me`)
+```bash
+curl http://127.0.0.1:8000/me \
+  -H "Authorization: Bearer <access_token>"
+```
 
 ---
 
-## 9. Related Documentation
+## Security Features Implemented
 
-- Vulnerability analysis: [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md)
-- Detailed fixes & before/after examples: [`FIXES_EXPLAINED.md`](FIXES_EXPLAINED.md)
+- Parameterized SQLite queries (`?`) eliminating SQL injection.
+- `bcrypt` password hashing with random salts and 72-byte length guard.
+- Strict regex & complexity validation for usernames, emails, and passwords.
+- Sliding-window login rate limiting (`429 Too Many Requests`).
+- Generic error messages preventing username enumeration and SQL schema leakage.
+- Environment-based configuration with zero hardcoded credentials.
+
+> **Disclaimer:** This project is built for educational and internship evaluation purposes. Before any production deployment, a full security assessment (TLS/HTTPS, distributed rate limiting, token revocation, and security headers) is required.
+
+---
+
+## What I Learned
+
+1. **AI-generated auth code cannot be trusted without review:** Unreviewed AI snippets easily introduce SQL injection and plain-text password bugs.
+2. **Prove vulnerabilities and fixes with tests:** Testing real SQL injection payloads (`"admin' --"`) and inspecting raw SQLite rows confirms protections truly work.
+3. **Defense-in-depth matters:** Combining input validation, parameterized SQL, `bcrypt` hashing, rate limiting, and safe error handling protects against multiple attack vectors at once.

@@ -1,82 +1,159 @@
-# Security Review Report (`SECURITY_REVIEW.md`)
+# Security Review Report — AI-Generated Login Backend (Task 11)
 
-**Reviewed File:** [`vulnerable_app/app.py`](vulnerable_app/app.py) *(Intentionally Vulnerable Educational Example — DO NOT DEPLOY)*  
-**Stack:** Python 3, Flask, SQLite
+## 1. Introduction
 
----
-
-## 1. Review Objective
-
-Examine an intentionally vulnerable AI-style Flask login backend to locate security weaknesses, document code-level evidence and impact, and explain why AI-generated code must always go through human security review before use.
+AI coding assistants optimize for code that *looks* functional quickly—often generating simplified prototypes that omit critical security controls. In **Task 11 – Security Review of AI Code**, we started with an unreviewed AI-generated login backend ([`vulnerable_login.py`](./vulnerable_login.py)), performed a structured security audit, fixed every vulnerability across modular components ([`database.py`](./database.py), [`validators.py`](./validators.py), [`security.py`](./security.py), [`config.py`](./config.py), [`app.py`](./app.py)), and verified every fix with an automated `pytest` security suite ([`test_security.py`](./test_security.py)).
 
 ---
 
-## 2. Security Weaknesses Found
+## 2. Summary of Original Vulnerabilities (`vulnerable_login.py`)
 
-### Finding 1: SQL Injection (Critical)
-
-- **Where it is possible:**
-  - `/register` (`vulnerable_app/app.py`, lines 52–56):
-    ```python
-    query = (
-        f"INSERT INTO users (username, password) "
-        f"VALUES ('{username}', '{password}')"
-    )
-    conn.execute(query)
-    ```
-  - `/login` (`vulnerable_app/app.py`, lines 75–79):
-    ```python
-    query = (
-        f"SELECT id, username FROM users "
-        f"WHERE username = '{username}' AND password = '{password}'"
-    )
-    user = conn.execute(query).fetchone()
-    ```
-- **Why it is vulnerable:** Untrusted `username` and `password` values from the HTTP request are interpolated directly into SQL strings using Python f-strings. Characters such as `'` break out of the SQL string literal and alter the query structure.
-- **Demonstrated impact:** Submitting `username = "' OR '1'='1' --"` with any password turns the `/login` query into a tautology (`WHERE username = '' OR '1'='1' -- ...`), bypassing authentication and logging in without knowing a valid password (verified in `tests/test_app.py::test_vulnerable_app_demonstrates_sqli_and_plaintext`). In other contexts, SQL injection can also read, modify, or corrupt database records.
+| Vulnerability | Risk Level | Where Found | Impact |
+| :--- | :--- | :--- | :--- |
+| **SQL Injection** | Critical | `insecure_register()`, `insecure_login()` | Attackers can bypass authentication with `"admin' --"` or manipulate SQL queries. |
+| **Plain-Text Password Storage** | Critical | `insecure_register()`, `insecure_login()` | Anyone reading the database or logs sees every user's actual password; password returned in registration response. |
+| **Missing Input Validation** | High | `insecure_register()`, `insecure_login()` | Empty usernames, malformed emails, and blank/1-char passwords are accepted. |
+| **Information Leakage & Missing Controls** | High | `insecure_register()` + global config | Raw SQLite exceptions returned via HTTP 500; no rate limiting; no session tokens. |
 
 ---
 
-### Finding 2: Plain-Text Password Storage and Comparison (High / Critical)
+## 3. Detailed Vulnerability Analysis & Before/After Fixes
 
-- **Where it is possible:**
-  - Database schema (`lines 30–34`): stores a raw `password TEXT NOT NULL` column.
-  - `/register` (`lines 52–56`): inserts the raw `password` directly into SQLite without hashing.
-  - `/login` (`lines 75–79`): compares `password = '{password}'` directly in SQL.
-- **Why it is dangerous:** Anyone with read access to the database file (`vulnerable_users.db`), backups, logs, or SQL injection results immediately sees every user's exact password. Because many people reuse passwords across services, a single database leak can compromise accounts elsewhere.
-- **Demonstrated impact:** Verified in `tests/test_app.py`: reading the SQLite `users` table directly reveals the exact string `"UnsafeDemoPass123"`.
+### A. SQL Injection
 
----
-
-### Finding 3: Missing Server-Side Input Validation (Medium / High)
-
-- **Where it is possible:**
-  - `/register` (`lines 43–45`) and `/login` (`lines 66–68`):
-    ```python
-    data = request.get_json(silent=True) or request.form
-    username = data.get("username", "")
-    password = data.get("password", "")
-    ```
-- **What is missing:**
-  - No type check verifying `username` and `password` are strings (e.g., JSON could pass integers, lists, or `null`).
-  - No check for empty strings (`""`) or whitespace-only usernames (`"   "`).
-  - No minimum or maximum length limits (accepts 1-character passwords or multi-megabyte strings).
-  - No allowed-character rules for usernames (accepts spaces, quotes, and SQL metacharacters).
-- **Possible impact:** Empty accounts can be created, weak 1-character passwords are accepted, oversized payloads can waste CPU/storage, and malformed inputs reach the database layer unchecked.
-
----
-
-### Finding 4: Unsafe Error Disclosure (Low / Medium)
-
-- **Where it is possible:**
-  - `/register` (`line 60`) and `/login` (`line 84`): `return jsonify({"error": str(exc)}), ...`
-- **Why it is risky:** Returning raw `sqlite3.Error` text exposes internal database table/column details and SQL syntax hints to attackers.
+- **Problem (Why it happens):**
+  In `vulnerable_login.py`, user input was inserted directly into SQL strings using Python f-strings. When an attacker submits `username = "admin' --"`, the SQL database interprets the `' --` characters as SQL syntax, commenting out the password check (`AND password = ...`) and logging the attacker in as `admin` without knowing the password.
+- **Before (`vulnerable_login.py`):**
+  ```python
+  query = (
+      f"SELECT id, username, email, password FROM users "
+      f"WHERE username = '{username}' AND password = '{password}'"
+  )
+  cursor = conn.execute(query)
+  ```
+- **After (`database.py`):**
+  ```python
+  row = conn.execute(
+      """
+      SELECT id, username, email, password_hash, created_at
+      FROM users
+      WHERE username = ?
+      """,
+      (username,),
+  ).fetchone()
+  ```
+- **Explanation of the Fix:**
+  Parameterized queries (`?` placeholders) pass user input separately from the SQL command. SQLite treats the input strictly as literal data, never as executable SQL syntax. In addition, `validators.py` rejects special characters in usernames during registration.
 
 ---
 
-## 3. Why AI-Generated Code Must Never Be Trusted Without Review
+### B. Plain-Text Password Storage
 
-1. **AI optimizes for the "happy path":** Prompts like *"write a quick Flask login"* often produce minimal snippets that work for valid demo inputs while skipping security controls.
-2. **Training data includes legacy insecure patterns:** AI models have seen millions of tutorial snippets using string concatenation (`f"SELECT ... '{user}'"`) and plain-text demo columns.
-3. **No awareness of your threat model:** An AI tool does not automatically enforce your password policy, input rules, or safe error-handling requirements unless explicitly asked and verified.
-4. **Functional tests alone miss security flaws:** A vulnerable app can still pass a *"valid login works"* check while failing basic security checks—which is why dedicated security reviews and negative tests (like SQL injection tests) are essential.
+- **Problem (Why it happens):**
+  `vulnerable_login.py` saved raw passwords directly into SQLite (`password TEXT`) and even echoed `"password": password` back in the registration JSON response. If the database is leaked, backed up, or inspected, every user's password is immediately exposed—including passwords users may reuse on other websites.
+- **Before (`vulnerable_login.py`):**
+  ```python
+  query = (
+      f"INSERT INTO users (username, email, password) "
+      f"VALUES ('{username}', '{email}', '{password}')"
+  )
+  ...
+  return {"message": "Registered", "username": username, "password": password}
+  ```
+- **After (`security.py` & `app.py`):**
+  ```python
+  def hash_password(plain_password: str) -> str:
+      salt = bcrypt.gensalt(rounds=12)
+      hashed_bytes = bcrypt.hashpw(plain_password.encode("utf-8"), salt)
+      return hashed_bytes.decode("utf-8")
+
+  def verify_password(plain_password: str, password_hash: str) -> bool:
+      return bcrypt.checkpw(
+          plain_password.encode("utf-8"),
+          password_hash.encode("utf-8"),
+      )
+  ```
+- **Explanation of the Fix:**
+  `bcrypt` generates a unique random salt per password and runs an intentionally slow key-derivation hash (`$2b$12$...`). Only `password_hash` is stored in SQLite, passwords are never logged or returned in API responses, and login verifies the password safely with `bcrypt.checkpw`.
+
+---
+
+### C. Missing Input Validation
+
+- **Problem (Why it happens):**
+  `vulnerable_login.py` accepted blank usernames (`"   "`), invalid emails (`"not-an-email"`), and empty or weak passwords (`""`, `"123"`). Unvalidated inputs cause corrupted records, unexpected errors, and weak accounts.
+- **Before (`vulnerable_login.py`):**
+  ```python
+  def insecure_register(conn, username: str, email: str, password: str) -> dict:
+      # Directly inserts whatever strings were passed, even empty or malformed values
+  ```
+- **After (`validators.py`):**
+  - `validate_username`: Trims whitespace and requires 3–32 characters matching `^[a-zA-Z0-9_-]{3,32}$`.
+  - `validate_email`: Normalizes to lowercase, limits to 254 chars, and checks standard email format.
+  - `validate_password_strength`: Requires non-empty password, length `>= 8`, UTF-8 byte length `<= 72` (respecting bcrypt's 72-byte input limit), plus uppercase, lowercase, digit, and special characters.
+- **Explanation of the Fix:**
+  Invalid inputs are rejected early at the API boundary (`HTTP 422`) with clear, safe validation messages before reaching the database or hashing layer.
+
+---
+
+## 4. Additional Security Improvements
+
+1. **Environment-Based Configuration ([`config.py`](./config.py) & [`.env.example`](./.env.example)):**
+   - Settings load via `python-dotenv`. No static secret keys or passwords are hardcoded—if `AUTH_SECRET_KEY` is unset locally, `secrets.token_urlsafe(32)` generates an ephemeral per-process key.
+2. **Login Attempt Rate Limiting (`LoginRateLimiter` in [`security.py`](./security.py)):**
+   - Tracks failed login attempts per `(client_ip, username)` over a sliding window (default: 5 failed attempts per 60 seconds) and returns `429 Too Many Requests` to slow brute-force attacks.
+3. **Safe, Generic Error Responses ([`database.py`](./database.py) & [`app.py`](./app.py)):**
+   - Unknown username and wrong password both return the identical `401` message `"Invalid username or password."` (prevents username enumeration).
+   - Unexpected SQLite errors are caught by `DatabaseOperationError` and mapped to a generic HTTP `500` message without exposing SQL syntax or table names.
+4. **Signed JWT Session Tokens (`create_access_token` / `decode_access_token`):**
+   - Successful login issues an `HS256` JWT token with `iat` and `exp` claims used by the protected `GET /me` endpoint.
+
+---
+
+## 5. Security Testing Results (`pytest`)
+
+Executed inside a clean virtual environment (`Python 3.14.3`, `pytest 9.2.0`):
+
+```text
+.\.venv\Scripts\python.exe -m pytest -v test_security.py
+```
+
+| # | Test Case | Expected Outcome | Result |
+| :--- | :--- | :--- | :--- |
+| 1 | Successful user registration | `201 Created`, normalized email, no password fields | PASSED |
+| 2 | Successful login + `GET /me` | `200 OK`, Bearer JWT works on `/me` | PASSED |
+| 3 | Login failure with incorrect password | `401 Unauthorized`, generic message | PASSED |
+| 4 | Duplicate username / email registration | `409 Conflict` | PASSED |
+| 5 | Empty username on `/register` & `/login` | `422` rejected | PASSED |
+| 6 | Invalid email formats | `422` rejected | PASSED |
+| 7 | Empty and weak passwords | `422` rejected | PASSED |
+| 8 | SQL injection (`admin' --`, `' OR '1'='1`, `DROP TABLE`) | Exploitable in `vulnerable_login.py`; blocked (`401`/`422`) in `app.py`; DB intact | PASSED |
+| 9 | Password hash verification | `verify_password` returns `True` only for matching password | PASSED |
+| 10 | Plain-text password check in SQLite DB | Raw DB `password_hash` starts with `$2` (`bcrypt`) and excludes plain text | PASSED |
+| 11 | Login brute-force rate limiting | `429 Too Many Requests` after exceeding `max_attempts` | PASSED |
+| 12 | Invalid/missing JWT on `/me` | `401 Unauthorized` | PASSED |
+
+**Actual Summary:** `12 passed, 1 warning in 9.28s` *(the single warning is a Starlette `TestClient` library deprecation notice about `httpx` vs `httpx2`, not in application code)*.
+
+---
+
+## 6. Why AI-Generated Code Requires Human Security Review
+
+1. **AI optimizes for "works on the happy path":** Prompts like "write a login API" frequently generate string-interpolated SQL and plain-text comparisons to keep the snippet short.
+2. **AI does not know your threat model:** It won't automatically add rate limiting, generic anti-enumeration messages, or environment-driven secrets unless you explicitly specify and verify them.
+3. **Subtle library traps exist:** For example, `bcrypt` silently truncates passwords longer than 72 bytes unless validated, and `passlib` breaks on Python 3.13/3.14 due to the removed `crypt` module.
+4. **Security cannot be assumed:** Automated tests—including real exploit attempts like SQL injection and raw DB inspection—must verify that protections actually hold.
+
+---
+
+## 7. Remaining Security Limitations (Not Production-Ready Without Assessment)
+
+- **In-memory rate limiter:** Resets on server restart and does not share state across multiple worker processes (production deployments typically use Redis).
+- **Transport security:** Local development runs over HTTP; production deployments require HTTPS/TLS termination.
+- **SQLite concurrency & session revocation:** Single-file SQLite and stateless JWTs (without a token revocation list, MFA, or email verification) are intended for learning and internship evaluation, not production deployment without a formal security assessment.
+
+---
+
+## 8. Conclusion
+
+Reviewing AI-generated code caught critical SQL injection, plain-text password, and validation vulnerabilities that would have been invisible from happy-path manual testing alone. Combining parameterized SQLite queries, `bcrypt` hashing, strict validation, rate limiting, environment configuration, and automated `pytest` security tests creates a clean, verifiable foundation for secure backend engineering.
